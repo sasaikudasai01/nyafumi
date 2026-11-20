@@ -85,8 +85,6 @@ debug/
 *.webp
 *.gif
 
-ffmpeg/
-screenshots/steam_3.png
-screenshots/steam_4.png
-screenshots/resize_1.png
-screenshots/format_1.png
+# Browser
+steam_profile_chrome/
+steam_profile_msedge/

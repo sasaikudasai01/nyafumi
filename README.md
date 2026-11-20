@@ -1,4 +1,4 @@
-# nyafumi beta v1.1.2
+# nyafumi beta v1.2.0
 
 nyafumi is a program that lets you resize and crop images and, most importantly, prepares images for upload to the **Steam Workshop Showcase**. All you have to do is select **"STEAM"** and click **CROP**.
 
@@ -36,7 +36,7 @@ nyafumi/
 │
 ├── ui/                  # Views (resize, crop, steam)
 │
-├── components/          # Custom UI components (button, crop area)
+├── components/          # Custom UI components (button, crop area, popup)
 │
 ├── backend/             # UI classes
 │
@@ -81,7 +81,8 @@ nyafumi/
 
 ### Responsibilities
 
-Drag&Drop the image or left click
+* Drag&Drop the image or left click
+* Upload images for the Workshop Showcase
 
 ---
 
@@ -123,7 +124,21 @@ Crop saves the new image in the same folder as the original image (temporarily).
 ### Features
 
 Select the number of rows. **nyafumi will automatically replace the last byte with 21** so that Steam doesn't crop the image to a square in the showcase.
-Creates 5, 10, or 15 images, depending on the value of `rows`, and saves them to the `steam` folder (which is created automatically).
+Creates 5, 10, or 15 images, depending on the value of `rows`.
+
+After preparing the images, the “Upload to Steam” button appears.
+
+![Preview](screenshots/steam_3.png)
+
+After clicking the button, you'll need to choose which browser to use to upload the images. (Chrome or Edge must be installed.)
+
+![Preview](screenshots/steam_4.png)
+
+After the first launch, you'll need to sign in to your Steam account.
+
+All of this is also accessible from the home screen by tapping “Workshop Showcase,” where you can upload selected images.
+
+![Preview](screenshots/steam_5.png)
 
 ---
 

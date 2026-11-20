@@ -7,6 +7,8 @@ Item {
     Layout.preferredWidth: width
     Layout.preferredHeight: height
 
+    //Rectangle { anchors.fill: parent; color: "transparent"; border.color: "red" } // debug
+
     // текст кнопки
     property alias text: label.text
     // наведен ли курсор на кнопку или нет

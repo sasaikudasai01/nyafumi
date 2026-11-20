@@ -25,7 +25,7 @@ Item {
 
         width: 1600 * root.scaleFactor; height: 667 * root.scaleFactor
 
-        color: "black"
+        color: "black"      
     }
 
     RowLayout {
@@ -151,6 +151,18 @@ Item {
 
 
 
+    UI.SteamPopup {
+        id: steampopup
+        scaleFactor: root.scaleFactor
+        message: Steam_contrlr.popup_text
+
+        onBrowserSelected: function(browser) {
+            Steam_contrlr.upload_workshop_showcase(browser)
+        }
+    }
+
+
+
     FileDialog {
         id: fileDialog
 
@@ -160,6 +172,19 @@ Item {
 
         onAccepted: {
             popup.show(selectedFile)
+        }
+    }
+
+    FileDialog {
+        id: fileDialogSteam
+
+        title: "Select image"
+        nameFilters: ["Images (*.jpg *.gif)"]
+        fileMode: FileDialog.OpenFiles
+
+        onAccepted: {
+            Steam_contrlr.set_images(selectedFiles)
+            steampopup.open()
         }
     }
 
@@ -198,6 +223,65 @@ Item {
                     popup.show(drop.urls[0])
                 }
             }
+        }
+
+        RowLayout {
+            anchors.centerIn: parent
+            width: 1580 * root.scaleFactor    // меньше прямоугольника: разница даёт отступы
+            height: 647 * root.scaleFactor
+            spacing: 20 * root.scaleFactor
+
+            // background text
+            Text {
+                Layout.alignment: Qt.AlignTop
+                text: "UPLOAD TO:"
+                renderType: Text.NativeRendering
+
+                // это нужно прописать чтобы центрирование работало
+                //width: parent.width
+                //height: parent.height
+
+                color: "#000DFF"
+
+                font.pixelSize: 50 * root.scaleFactor
+                font.family: "Inter"
+                font.weight: Font.Black
+
+                horizontalAlignment: Text.AlignLeft
+                verticalAlignment: Text.AlignVCenter
+            }
+
+            // кнопка UPLOAD WORKSHOP SHOWCASE
+            UI.NyafButton {
+                Layout.alignment: Qt.AlignTop
+                text: "WORKSHOP SHOWCASE"
+                scaleFactor: root.scaleFactor
+                buttonGlow: 1
+                changable_width: 630 * root.scaleFactor
+
+                hoverColor: "black"
+                baseColor: "#000DFF"
+                glowColor: "#AB000DFF"
+                borderColor: "#000DFF"
+
+                onClicked: fileDialogSteam.open()
+            }
+
+            // кнопка COMING SOON
+            UI.NyafButton {
+                Layout.alignment: Qt.AlignTop
+                text: "COMING SOON..."
+                scaleFactor: root.scaleFactor
+                buttonGlow: 1
+                changable_width: 450 * root.scaleFactor
+
+                hoverColor: "black"
+                baseColor: "#000DFF"
+                glowColor: "#AB000DFF"
+                borderColor: "#000DFF"
+            }
+
+            Item { Layout.fillWidth: true } // заполнить пустым пространством
         }
     }
 }

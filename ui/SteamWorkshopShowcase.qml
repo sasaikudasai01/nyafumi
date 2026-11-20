@@ -37,6 +37,16 @@ Item {
         leftPadding: -55 * root.scaleFactor // без этого расстояние между текстом и левым краем больше
     }
 
+    UI.SteamPopup {
+        id: popup
+        scaleFactor: root.scaleFactor
+        message: Steam_contrlr.popup_text
+
+        onBrowserSelected: function(browser) {
+            Steam_contrlr.upload_workshop_showcase(browser)
+        }
+    }
+
     ColumnLayout {
         anchors.centerIn: parent
 
@@ -158,31 +168,42 @@ Item {
             
             // кнопка CROP
             UI.NyafButton {
-                    text: "CROP"
+                text: "CROP"
+                scaleFactor: root.scaleFactor
+                buttonGlow: 1
 
-                    scaleFactor: root.scaleFactor
+                hoverColor: "black"
+                baseColor: "#000DFF"
+                glowColor: "#AB000DFF"
+                borderColor: "#000DFF"
 
-                    hoverColor: "black"
-                    baseColor: "#000DFF"
-                    glowColor: "#AB000DFF"
-                    borderColor: "#000DFF"
+                onClicked: saveDialog.open()
+            }
 
-                    buttonGlow: 1
+            // кнопка UPLOAD
+            UI.NyafButton {
+                visible: uiStateCrop.upload_button_visible
+                text: "UPLOAD TO STEAM"
+                scaleFactor: root.scaleFactor
+                buttonGlow: 1
+                changable_width: 510 * scaleFactor
 
-                    onClicked: saveDialog.open()
+                onClicked: popup.open()
             }
             
             Item { Layout.fillWidth: true } // заполнить пустым пространством
 
             // кнопка cancel
             UI.NyafButton {
-                    text: "CANCEL"
+                text: "CANCEL"
+                scaleFactor: root.scaleFactor
+                buttonGlow: 1
 
-                    scaleFactor: root.scaleFactor
+                hoverColor: "white"
+                baseColor: "black"
+                borderColor: "white"
 
-                    buttonGlow: 1
-
-                    onClicked: setView.set_new_view("dragndrop.qml", "")
+                onClicked: setView.set_new_view("dragndrop.qml", "")
             }
         }
     }

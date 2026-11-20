@@ -1,10 +1,15 @@
 from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
 from config import cfg
+from backend.Steam import stm
 import subprocess
 from pathlib import Path
 
 # Workshop showcase - Horizontal slices, default 5 parts x 150px, 1 row
+# $J('#ConsumerAppID').val(480),$J('[name=file_type]').val(0),$J('[name=visibility]').val(0);
+
 # Artwork Showcase  - Fixed two-part split (506px + 100px from 606px)
+# $J('#image_width').val('1000');$J('#image_height').val('1');
+
 # Featured Artwork  - One wide GIF, default 630px
 
 
@@ -16,16 +21,15 @@ class UIState_crop(QObject):
     xChanged = Signal()
     yChanged = Signal()
     rowsChanged = Signal()
+    upload_button_visibleChanged = Signal()
 
-    def __init__(self, image, set_view):
+    def __init__(self, image):
         super().__init__()
 
         self.image = image
 
         # отслеживание изменения картинки
         image.imageChanged.connect(self.update_info)
-
-        self.set_view = set_view
 
         self._width = 0
         self._height = 0
@@ -35,6 +39,12 @@ class UIState_crop(QObject):
 
         # steam
         self._rows = 3
+
+        # visible upload button
+        self._upload_button_visible = False
+
+        # images for uoload
+        self.images = []
     
     @Slot()
     def update_info(self):
@@ -102,13 +112,24 @@ class UIState_crop(QObject):
             self.rowsChanged.emit()
     
     def getRows(self):
+        # protection against repeated openings
+        # hide upload to steam button
+        self._upload_button_visible = False
+        self.upload_button_visibleChanged.emit()
+
         return self._rows
+
+
+
+    def getVisible(self):
+        return self._upload_button_visible
 
     width = Property(int, getWidth, setWidth, notify=widthChanged)
     height = Property(int, getHeight, setHeight, notify=heightChanged)
     x_coord = Property(int, getXCoord, setXCoord, notify=xChanged)
     y_coord = Property(int, getYCoord, setYCoord, notify=yChanged)
     rows = Property(int, getRows, setRows, notify=rowsChanged)
+    upload_button_visible = Property(bool, getVisible, notify=upload_button_visibleChanged)
 
     @Slot(int, int, int, int, QUrl)
     def crop(self, crop_width, crop_height, x, y, save_path):
@@ -121,9 +142,19 @@ class UIState_crop(QObject):
 
     @Slot(QUrl)
     def crop_steam(self, save_path):
+        # clear images list
+        self.images = []
+
         max_counter = {1: 5, 2: 10, 3: 15} # количество кусков изображения зависит от количества rows
 
         local_path = Path(QUrl(save_path).toLocalFile())
+
+        img = self.image.img_path
+
+        # стим принимает только jpg, автоматический конверт
+        # исключение гифки
+        frmts = {".gif": "gif"}
+        frmt = frmts.get(img.suffix.lower(),  "jpg")
 
         for i in range(max_counter[self._rows]):
             # размеры кусков которые строят всю картинку
@@ -136,10 +167,11 @@ class UIState_crop(QObject):
             x = col * part_width
             y = row * part_height
 
-            img_path = local_path / f"{self.image.img_path.stem} steam {i + 1}{self.image.img_path.suffix}"
+            img_path = local_path / f"{img.stem} steam {i + 1}.{frmt}"
+            self.images.append(img_path)
 
             subprocess.run(
-                [cfg.ffmpeg_path, "-i", self.image.img_path, "-vf", f"crop={part_width}:{part_height}:{x}:{y}", "-y", img_path],
+                [cfg.ffmpeg_path, "-i", img, "-vf", f"crop={part_width}:{part_height}:{x}:{y}", "-y", img_path],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL # очистить весь вывод ffmpeg
             )
 
@@ -147,5 +179,10 @@ class UIState_crop(QObject):
             data = bytearray(Path(img_path).read_bytes())
             data[-1] = 0x21 # замена последнего байта. это нужно чтобы стим нормально скушал картинку
             Path(img_path).write_bytes(data)
-        
+
+        self._upload_button_visible = True
+        self.upload_button_visibleChanged.emit()
         print("images are created in:", local_path)
+
+        stm.imgs = self.images
+        stm.imgs.reverse()
