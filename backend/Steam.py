@@ -56,13 +56,13 @@ class Steam_contrlr(QObject):
             self.is_there_element(page.get_by_role("link", name="Edit Profile"), 120_000)
             ctx.close()
 
-    @Slot(str)
-    def upload_workshop_showcase(self, browser):
+    @Slot(str, str)
+    def upload_showcase(self, browser, showcase):
         self.popup_text_str = "Checking authorization..."
         self.popuptextChanged.emit()
-        threading.Thread(target=self._authorization_check, args=[browser], daemon=True).start()
+        threading.Thread(target=self._authorization_check, args=[browser, showcase], daemon=True).start()
 
-    def _authorization_check(self, browser):
+    def _authorization_check(self, browser, showcase):
         print("Checking authorization...")
         # create a profile here because authorization verification must always be done first 
         self.PROFILE = (cfg.base_dir / f"steam_profile_{browsers[browser]}").resolve()
@@ -85,16 +85,21 @@ class Steam_contrlr(QObject):
         
         self.popup_text_str = "Uploading..."
         self.popuptextChanged.emit()
-        threading.Thread(target=self._upload, args=[browser], daemon=True).start()
+        threading.Thread(target=self._upload, args=[browser, showcase], daemon=True).start()
 
     # the upload process runs in a separate thread so that nyafumi doesn't freeze
-    def _upload(self, browser):
+    def _upload(self, browser, showcase):
         print("Uploading...")
         with sync_playwright() as p:
             ctx = self.ctx_create(p, browser, True)
 
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             #page.set_default_timeout(10_000)
+
+            commands = {
+                "workshop": "$J('#ConsumerAppID').val(480),$J('[name=file_type]').val(0),$J('[name=visibility]').val(0);",
+                "artwork": "$J('#image_width').val(1000).attr('id',''),$J('#image_height').val(1).attr('id','');"
+            }
 
             msg = "Done!"
 
@@ -105,13 +110,12 @@ class Steam_contrlr(QObject):
                     page.locator("#title").fill("⠀⠀⠀⠀⠀⠀")
                     page.get_by_role("button", name="Choose File").set_input_files(image)
                     page.get_by_role("checkbox", name="I certify that I created this").check()
-                    page.evaluate("$J('#ConsumerAppID').val(480),$J('[name=file_type]').val(0),$J('[name=visibility]').val(0);")
+                    page.evaluate(commands[showcase])
                     page.get_by_role("link", name="Save and Continue").click()
 
                     print(f"uploaded: {image}")
 
                     # wait for the item to load before loading the next one
-                    #page.get_by_text("This item is awaiting analysis by our automated content check system. It will be temporarily hidden until we verify that it does not contain harmful content (e.g. links to websites that attempt to steal information).").wait_for()
                     page.get_by_text("Delete").wait_for()
                 except Exception as e:
                     msg = "Check the console."

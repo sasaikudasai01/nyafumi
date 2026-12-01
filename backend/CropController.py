@@ -7,12 +7,9 @@ from pathlib import Path
 # Workshop showcase - Horizontal slices, default 5 parts x 150px, 1 row
 # $J('#ConsumerAppID').val(480),$J('[name=file_type]').val(0),$J('[name=visibility]').val(0);
 
+# Featured Artwork
 # Artwork Showcase  - Fixed two-part split (506px + 100px from 606px)
-# $J('#image_width').val('1000');$J('#image_height').val('1');
-
-# Featured Artwork  - One wide GIF, default 630px
-
-
+# $J('#image_width').val(1000).attr('id',''),$J('#image_height').val(1).attr('id','');
 
 class UIState_crop(QObject):
     widthChanged = Signal()
@@ -131,6 +128,10 @@ class UIState_crop(QObject):
     rows = Property(int, getRows, setRows, notify=rowsChanged)
     upload_button_visible = Property(bool, getVisible, notify=upload_button_visibleChanged)
 
+    @Slot()
+    def change_visibility(self):
+        self._upload_button_visible = False
+
     @Slot(int, int, int, int, QUrl)
     def crop(self, crop_width, crop_height, x, y, save_path):
         file_original_format = self.image.img_path.suffix
@@ -184,5 +185,48 @@ class UIState_crop(QObject):
         self.upload_button_visibleChanged.emit()
         print("images are created in:", local_path)
 
+        stm.imgs = self.images
+        stm.imgs.reverse()
+
+    @Slot(QUrl)
+    def crop_steamArtwork(self, save_path):
+        # clear images list
+        self.images = []
+
+        local_path = Path(QUrl(save_path).toLocalFile())
+
+        img = self.image.img_path
+
+        # стим принимает только jpg, автоматический конверт
+        # исключение гифки
+        frmt = ".gif" if img.suffix.lower() == ".gif" else ".jpg"
+
+        name = {0: "l", 1: "r"}
+        proportion = {0: 83.5, 1: 16.5}
+
+        for i in range(2):
+            img_path = local_path / f"{img.stem} steam {name[i]}.{frmt}"
+            self.images.append(img_path)
+
+            part_width = (proportion[i] * self.image.original_width) / 100
+            crop = f"crop={part_width}:{self.image.original_height}:{(self.image.original_width - part_width) * i}"
+
+            if frmt == "gif":
+                # палитра строится по уже обрезанному кадру
+                vf = f"{crop},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse"
+                extra = ["-loop", "0"]  # бесконечный цикл
+            else:
+                vf = crop
+                extra = ["-q:v", "2", "-pix_fmt", "yuvj444p"]
+
+            subprocess.run(
+                [cfg.ffmpeg_path, "-i", img, "-vf", vf, *extra, "-y", img_path],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            )
+
+        self._upload_button_visible = True
+        self.upload_button_visibleChanged.emit()
+        print("images are created in:", local_path)
+    
         stm.imgs = self.images
         stm.imgs.reverse()

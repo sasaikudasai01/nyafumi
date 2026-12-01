@@ -12,7 +12,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#000333"
+        color: "#000780"
     }
 
     // background BIG text

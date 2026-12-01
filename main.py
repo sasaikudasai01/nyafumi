@@ -1,5 +1,6 @@
 import sys
 
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -21,6 +22,17 @@ def main():
     QQuickStyle.setStyle("Fusion") # dark theme
 
     app = QGuiApplication(sys.argv)
+
+    fonts_dir = cfg.base_dir / "fonts"
+
+    for font_file in fonts_dir.glob("*.ttf"):
+        font_id = QFontDatabase.addApplicationFont(str(font_file))
+
+        if font_id == -1:
+            print(f"Failed to load font: {font_file.name}")
+        else:
+            print(f"Loaded font: {font_file.name}")
+            print("Family:", QFontDatabase.applicationFontFamilies(font_id))
 
     engine = QQmlApplicationEngine()
 

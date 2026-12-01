@@ -126,7 +126,7 @@ Crop saves the new image in the same folder as the original image (temporarily).
 Select the number of rows. **nyafumi will automatically replace the last byte with 21** so that Steam doesn't crop the image to a square in the showcase.
 Creates 5, 10, or 15 images, depending on the value of `rows`.
 
-After preparing the images, the “Upload to Steam” button appears.
+After preparing the images, the “UPLOAD” button appears.
 
 ![Preview](screenshots/steam_3.png)
 
@@ -136,9 +136,19 @@ After clicking the button, you'll need to choose which browser to use to upload 
 
 After the first launch, you'll need to sign in to your Steam account.
 
-All of this is also accessible from the home screen by tapping “Workshop Showcase,” where you can upload selected images.
+---
 
-![Preview](screenshots/steam_5.png)
+## ArtworkShowcase.qml
+
+![Preview](screenshots/artwork_1.png)
+
+### Features
+
+nyafumi will split the image into two parts in a 506/100 ratio. The image size doesn't change, Steam only looks at the aspect ratio.
+
+After preparing the images, the “UPLOAD” button appears.
+
+![Preview](screenshots/artwork_2.png)
 
 ---
 

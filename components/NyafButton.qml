@@ -34,6 +34,8 @@ Item {
     property real changable_width: 235.0 * scaleFactor
     property real changable_height: 65.0 * scaleFactor
 
+    property real changable_radius: 65.0 * scaleFactor
+
     signal clicked()
 
     width: changable_width
@@ -43,7 +45,7 @@ Item {
     Rectangle {
         id: body
         anchors.fill: parent
-        radius: 30 * scaleFactor
+        radius: changable_radius
         color: root.hovered ? hoverColor : baseColor
         border.color: borderColor
         border.width: 2 * scaleFactor

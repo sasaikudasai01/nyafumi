@@ -7,12 +7,11 @@ import "../components" as UI
 Item {
     id: root
 
-    // это нужно для правильной масштабируемости интерфейса. прописывать * root.scaleFactor
-    property real scaleFactor: width / 1920
+    property real scaleFactor: Math.min(width / 1920, height / 1080)
 
     Rectangle {
         anchors.fill: parent
-        color: "#000333"
+        color: "#000780"
     }
 
     // background BIG text
@@ -34,176 +33,282 @@ Item {
         verticalAlignment: Text.AlignVCenter
 
         anchors.verticalCenter: parent.verticalCenter
-        leftPadding: -55 * root.scaleFactor // без этого расстояние между текстом и левым краем больше
+        leftPadding: -37 * root.scaleFactor // без этого расстояние между текстом и левым краем больше
     }
 
     UI.SteamPopup {
         id: popup
+
         scaleFactor: root.scaleFactor
         message: Steam_contrlr.popup_text
 
-        onBrowserSelected: function(browser) {
-            Steam_contrlr.upload_workshop_showcase(browser)
+        onBrowserSelected: function(browser, showcase) {
+            Steam_contrlr.upload_showcase(browser, showcase)
         }
     }
 
-    ColumnLayout {
-        anchors.centerIn: parent
+    FolderDialog {
+        id: saveDialog
 
-        spacing: 10 * root.scaleFactor
+        onAccepted: {
+            uiStateCrop.crop_steam(selectedFolder)
+        }
+    }
 
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // ЛЕВАЯ ОБЛАСТЬ — ВСЕГДА КВАДРАТ
         Item {
-            id: imageContainer
+            id: imageSide
 
-            // вписать картинку в 1500х700
-            width: if (image.height / (image.width / 1500) <= 700 * root.scaleFactor) {
-                return 1500 * root.scaleFactor
-            } else { return image.width / (image.height / (700 * root.scaleFactor))}
-            height: image.height / (image.width / width)
+            Layout.fillHeight: true
+            Layout.fillWidth: false
 
-            // редактируемая картинка
-            Image {
-                id: picture
-                source: image.image
-                
-                anchors.fill: imageContainer
+            Layout.preferredWidth: Math.min(
+                root.height,
+                root.width * 0.5625
+            )
 
-                // плавная подгрузка и сглаживание
-                smooth: true
-                asynchronous: true
-            }
+            Layout.maximumWidth: Math.min(
+                root.height,
+                root.width * 0.5625
+            )
 
-            // вертикальные 4
-            Repeater {
-                model: 4
-                Rectangle {
-                    width: 5 * scaleFactor
-                    height: parent.height
-                    border.width: 3 * scaleFactor
-                    
-                    x: (index + 1) * parent.width / 5
+            Layout.minimumWidth: 0
 
-                    color: "#000333"
-                    border.color: "#000333"
+            // Область изображения
+            Item {
+                id: imageStage
 
-                    Layout.alignment: Qt.AlignCenter
+                anchors.fill: parent
+
+                Item {
+                    id: imageFrame
+
+                    anchors.centerIn: parent
+
+                    property real sourceWidth: image.width > 0
+                                            ? image.width
+                                            : picture.implicitWidth
+
+                    property real sourceHeight: image.height > 0
+                                                ? image.height
+                                                : picture.implicitHeight
+
+                    // Масштабируем изображение относительно квадратной области
+                    property real fitScale: {
+                        if (sourceWidth <= 0 || sourceHeight <= 0)
+                            return 0
+
+                        return Math.min(
+                            imageStage.width / sourceWidth,
+                            imageStage.height / sourceHeight
+                        )
+                    }
+
+                    width: sourceWidth * fitScale
+                    height: sourceHeight * fitScale
+
+                    // Изображение
+                    Image {
+                        id: picture
+
+                        anchors.fill: parent
+
+                        source: image.image
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        asynchronous: true
+                    }
+
+                    // Вертикальные 4
+                    Repeater {
+                        model: 4
+
+                        Rectangle {
+                            width: 5 * root.scaleFactor
+                            height: parent.height
+                            border.width: 3 * root.scaleFactor
+
+                            x: (index + 1) * parent.width / 5
+
+                            color: "#000780"
+                            border.color: "#000780"
+                        }
+                    }
+
+                    // Горизонтальные линии
+                    Repeater {
+                        model: uiStateCrop.rows - 1
+
+                        Rectangle {
+                            width: parent.width
+                            height: 5 * root.scaleFactor
+                            border.width: 3 * root.scaleFactor
+
+                            y: (index + 1) * parent.height / uiStateCrop.rows
+
+                            color: "#000780"
+                            border.color: "#000780"
+                        }
+                    }
                 }
-            }
-
-            // горизонтальные 2
-            Repeater {
-                model: uiStateCrop.rows - 1
-                Rectangle {
-                    width: parent.width
-                    height: 5 * scaleFactor
-                    border.width: 3 * scaleFactor
-                    
-                    y: (index + 1) * parent.height / uiStateCrop.rows
-
-                    color: "#000333"
-                    border.color: "#000333"
-
-                    Layout.alignment: Qt.AlignCenter
-                }
-            }
-
-            Layout.preferredWidth: width
-            Layout.preferredHeight: height
-            Layout.alignment: Qt.AlignCenter
-        }
-        
-
-
-        // rows input
-        RowLayout {
-
-            Layout.fillWidth: true
-            spacing: 0
-
-            Text {
-                id: rowsTitle
-                text: "ROWS"
-                color: "white"
-
-                font.pixelSize: 48 * root.scaleFactor
-                font.family: "Inter"
-                font.weight: Font.Black
-
-                Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
-            }
-
-            Item { Layout.fillWidth: true } // заполнить пустым пространством
-
-            // TextField для ввода количества rows
-            TextField {
-                id: rowsInput
-                text: uiStateCrop.rows
-                color: "white"
-
-                onTextEdited: uiStateCrop.rows = text
-
-                font.pixelSize: 48 * root.scaleFactor
-                font.family: "Inter"
-                font.weight: Font.Black
-
-                background: null
-
-                validator: IntValidator { bottom: 1; top: 3 } // ограничить числами от 1 до 3
             }
         }
 
+        // ПРАВАЯ ОБЛАСТЬ
+        Rectangle {
+            id: rightPanel
 
-
-        // row кнопок
-        RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumWidth: 0
 
-            spacing: 10 * scaleFactor
+            color: "#B3000000" // Чёрный с прозрачностью 70%
 
-            FolderDialog {
-                id: saveDialog
+            ColumnLayout {
+                anchors.fill: parent
 
-                onAccepted: {uiStateCrop.crop_steam(selectedFolder)}
-            }
-            
-            // кнопка CROP
-            UI.NyafButton {
-                text: "CROP"
-                scaleFactor: root.scaleFactor
-                buttonGlow: 1
+                anchors.margins: parent.width * 0.055
 
-                hoverColor: "black"
-                baseColor: "#000DFF"
-                glowColor: "#AB000DFF"
-                borderColor: "#000DFF"
+                spacing: parent.height * 0.035
 
-                onClicked: saveDialog.open()
-            }
+                // ПРЕСЕТЫ
+                Repeater {
+                    model: [
+                        { label: "5x3", rowCount: 3 },
+                        { label: "5x2", rowCount: 2 },
+                        { label: "5x1", rowCount: 1 }
+                    ]
 
-            // кнопка UPLOAD
-            UI.NyafButton {
-                visible: uiStateCrop.upload_button_visible
-                text: "UPLOAD TO STEAM"
-                scaleFactor: root.scaleFactor
-                buttonGlow: 1
-                changable_width: 510 * scaleFactor
+                    delegate: Item {
+                        id: preset
 
-                onClicked: popup.open()
-            }
-            
-            Item { Layout.fillWidth: true } // заполнить пустым пространством
+                        property int gridRows: modelData.rowCount
 
-            // кнопка cancel
-            UI.NyafButton {
-                text: "CANCEL"
-                scaleFactor: root.scaleFactor
-                buttonGlow: 1
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 0
 
-                hoverColor: "white"
-                baseColor: "black"
-                borderColor: "white"
+                        RowLayout {
+                            anchors.fill: parent
 
-                onClicked: setView.set_new_view("dragndrop.qml", "")
+                            spacing: parent.width * 0.12
+
+                            // Иконка сетки
+                            Item {
+                                Layout.fillHeight: false
+                                Layout.preferredWidth: 235 * root.scaleFactor
+                                Layout.preferredHeight: 235 * root.scaleFactor
+
+                                GridLayout {
+                                    anchors.fill: parent
+
+                                    columns: 5
+                                    rows: preset.gridRows
+
+                                    rowSpacing: 0
+                                    columnSpacing: 0
+
+                                    Repeater {
+                                        model: 5 * preset.gridRows
+
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+
+                                            Layout.row: Math.floor(index / 5)
+                                            Layout.column: index % 5
+
+                                            color: "transparent"
+                                            border.color: "white"
+                                            border.width: 2 * root.scaleFactor
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Название пресета
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+
+                                text: modelData.label
+
+                                color: "white"
+
+                                font.family: "Inter"
+                                font.weight: Font.Black
+                                font.pixelSize: 240 * root.scaleFactor
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: 12
+
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: {
+                                uiStateCrop.rows = modelData.rowCount
+                            }
+                        }
+                    }
+                }
+
+                // КНОПКИ
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    // кнопка CROP
+                    UI.NyafButton {
+                        text: "CROP"
+                        scaleFactor: root.scaleFactor
+                        buttonGlow: 1
+
+                        hoverColor: "black"
+                        baseColor: "#000DFF"
+                        glowColor: "#AB000DFF"
+                        borderColor: "#000DFF"
+
+                        onClicked: saveDialog.open()
+                    }
+
+                    Item { Layout.fillWidth: true } // заполнить пустым пространством
+
+                    // кнопка UPLOAD
+                    UI.NyafButton {
+                        visible: uiStateCrop.upload_button_visible
+                        text: "UPLOAD"
+                        scaleFactor: root.scaleFactor
+                        buttonGlow: 1
+
+                        onClicked: popup.openFor("workshop")
+                    }
+                    
+                    Item { Layout.fillWidth: true } // заполнить пустым пространством
+
+                    // кнопка cancel
+                    UI.NyafButton {
+                        text: "CANCEL"
+                        scaleFactor: root.scaleFactor
+                        buttonGlow: 1
+
+                        hoverColor: "black"
+                        baseColor: "white"
+                        borderColor: "white"
+
+                        onClicked: {
+                            setView.set_new_view("dragndrop.qml", "")
+                            uiStateCrop.change_visibility()
+                        }
+                    }
+                }
             }
         }
     }

@@ -12,7 +12,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#000333"
+        color: "#000780"
     }
 
     // background BIG text
@@ -21,7 +21,6 @@ Item {
 
         renderType: Text.NativeRendering
 
-        // это нужно прописать чтобы центрирование работало
         height: parent.height
 
         color: "black"
@@ -34,7 +33,7 @@ Item {
         verticalAlignment: Text.AlignVCenter
 
         anchors.verticalCenter: parent.verticalCenter
-        leftPadding: -55 * root.scaleFactor // без этого расстояние между текстом и левым краем больше
+        leftPadding: -89 * root.scaleFactor
     }
 
     RowLayout {

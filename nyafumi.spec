@@ -13,6 +13,7 @@ a = Analysis(
         ('*.qml', '.'),
         ('ui/*.qml', 'ui'),
         ('components/*.qml', 'components'),
+        ("fonts", "fonts"),
     ],
     hiddenimports=[],
     hookspath=[],
@@ -57,6 +58,7 @@ internal_dir = dist_dir / "_internal"
 
 move(internal_dir / "ui", dist_dir)
 move(internal_dir / "components", dist_dir)
+move(internal_dir / "fonts", dist_dir)
 
 for qml in internal_dir.glob("*.qml"):
     move(qml, dist_dir / qml.name)
